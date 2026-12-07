@@ -22,12 +22,12 @@ details.rr-fold:not([open]) > summary .rr-chev { transform: rotate(-90deg); }
 .rr-graph-wrap { overflow-x: auto; }
 .rr-graph { display: block; margin: 0 auto; max-width: none; }
 .rr-graph a { cursor: pointer; }
-.rr-g-node rect { fill: var(--bs-tertiary-bg); stroke: var(--bs-border-color); stroke-width: 1.2; }
-.rr-g-node text { fill: var(--bs-body-color); font-family: inherit; }
+.rr-g-node rect { fill: var(--bs-tertiary-bg, #2b3035); stroke: var(--bs-border-color, #495057); stroke-width: 1.2; }
+.rr-g-node text { fill: var(--bs-body-color, #f1f3f5); font-family: inherit; }
 .rr-g-name { font-size: 13px; font-weight: 600; }
-.rr-g-meta { font-size: 11px; fill: var(--bs-secondary-color) !important; }
-.rr-graph a:hover .rr-g-node rect { stroke: var(--bs-primary); stroke-width: 2; }
-.rr-g-edge { fill: none; stroke: var(--bs-secondary-color); stroke-width: 1.3; opacity: .55; }
-.rr-g-arrowhead { fill: var(--bs-secondary-color); }
+.rr-g-meta { font-size: 11px; fill: var(--bs-secondary-color, #adb5bd) !important; }
+.rr-graph a:hover .rr-g-node rect { stroke: var(--bs-primary, #6ea8fe); stroke-width: 2; }
+.rr-g-edge { fill: none; stroke: var(--bs-secondary-color, #8a9199); stroke-width: 1.3; opacity: .55; }
+.rr-g-arrowhead { fill: var(--bs-secondary-color, #8a9199); }
 
 .card > a, a.card { color: inherit; }
