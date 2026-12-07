@@ -60,7 +60,18 @@
       <tr data-level="{{ s.level }}" data-resource="{{ s.resource }}">
         <td class="text-secondary">{{ s.step }}</td>
         <td>{{ s.level }}</td>
-        <td>{{ resource(t.resource(s.resource), s.amount) }}</td>
+        <td>
+          {{ resource(t.resource(s.resource), s.amount) }}
+          {% set chain = production_chain(s.resource, s.amount) %}
+          {% if chain %}
+          <div class="small mt-1 ps-2 border-start">
+            <div class="text-secondary">{{ _('Collect') }}: {% for it in chain.mine %}{{ resource(it.resource, it.amount) }}{{ " · " if not loop.last }}{% endfor %}</div>
+            {% for st in chain.steps %}
+            <div class="text-secondary">{{ st.plant.name }}: {{ resource(st.resource, st.amount) }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </td>
         <td class="text-secondary">{{ s.seconds | dur if s.seconds else '—' }}</td>
         <td class="text-end">{{ rw.exp | num }}</td>
         <td class="text-end">{{ rw['keys'] | num }}</td>

@@ -5,6 +5,9 @@ Prices are in tools (spatula, angle grinder, jackhammer) and sometimes other res
 A factory's price on a slot level buys the next one; a mine's, warehouse's or station's
 price on a level is what that level costs.
 """
+import math
+import re
+
 from web import tasks
 from web.gamedata import CAT, nice, text
 
@@ -34,6 +37,65 @@ def recipe(recipe_id):
     return {"id": recipe_id, "seconds": r["seconds"],
             "inputs": [{"resource": tasks.resource(rid), "amount": n} for rid, n in r["inputs"]],
             "output": {"resource": tasks.resource(r["output"][0]), "amount": r["output"][1]}}
+
+
+# --- production-chain expansion: what it takes to make a crafted resource ---------------
+_RECIPES = CAT.get("recipes", {})
+_MINED = {k.replace("_resource", "") for k in CAT.get("mines", {})}
+
+
+def _canon(out):
+    """The recipe to make `out`: the base recipe the game lists, else the lowest tier."""
+    cands = [rid for rid in _RECIPES if _RECIPES[rid]["output"][0] == out]
+    base = [r for r in cands if not re.search(r"_\d+$", r)]
+    if base:
+        return base[0]
+    return min(cands, key=lambda r: int(re.search(r"_(\d+)$", r).group(1))) if cands else None
+
+
+_CANON = {out: _canon(out) for out in {_RECIPES[r]["output"][0] for r in _RECIPES}}
+_OUT2PLANT = {_RECIPES[rid]["output"][0]: fid for fid, f in CAT.get("factories", {}).items()
+              for rid in f.get("recipes", []) if rid in _RECIPES}
+
+
+def _plant(fid):
+    f = CAT.get("factories", {}).get(fid)
+    return {"name": nice(text(f["name_key"])) or tasks.humanize(fid), "picture": _picture("factories", f)} \
+        if f else {"name": fid, "picture": None}
+
+
+def _depth(out):
+    """0 = mined, N = N recipe tiers deep; orders a smelt before the good that uses it."""
+    if out in _MINED or not _CANON.get(out):
+        return 0
+    return 1 + max((_depth(i) for i, _ in _RECIPES[_CANON[out]]["inputs"]), default=0)
+
+
+def _expand(res, amount, batches, raw):
+    if res in _MINED or not _CANON.get(res):
+        raw[res] = raw.get(res, 0) + amount
+        return
+    r = _RECIPES[_CANON[res]]
+    n = math.ceil(amount / r["output"][1])
+    batches[res] = batches.get(res, 0) + n
+    for inp, qty in r["inputs"]:
+        _expand(inp, qty * n, batches, raw)
+
+
+def production_chain(resource_id, amount):
+    """What it takes to produce `amount` of `resource_id`: the raw to mine and gather, and the
+    factory smelts in order (an intermediate before the good that consumes it). None when the
+    resource is itself mined — nothing to produce."""
+    if resource_id in _MINED or not _CANON.get(resource_id):
+        return None
+    batches, raw = {}, {}
+    _expand(resource_id, amount, batches, raw)
+    steps = [{"resource": tasks.resource(out), "plant": _plant(_OUT2PLANT.get(out)),
+              "amount": batches[out] * _RECIPES[_CANON[out]]["output"][1]}
+             for out in sorted(batches, key=_depth)]
+    mine = [{"resource": tasks.resource(r), "amount": u}
+            for r, u in sorted(raw.items(), key=lambda x: -x[1])]
+    return {"mine": mine, "steps": steps}
 
 
 def _event_region(event_id):

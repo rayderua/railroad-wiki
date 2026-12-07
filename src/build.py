@@ -77,7 +77,7 @@ def env():
         loader=jinja2.FileSystemLoader(os.path.join(HERE, "templates")),
         autoescape=True, trim_blocks=True, lstrip_blocks=True)
     e.filters.update(num=num, dur=dur, imgpath=imgpath)
-    e.globals.update(game_version=client_version())
+    e.globals.update(game_version=client_version(), production_chain=buildings.production_chain)
     i18n.install(e)   # _(), gettext(), ngettext() translate to the active UI language
     return e
 
@@ -86,9 +86,9 @@ DEFAULT_LANG = "en"
 
 
 def site_languages():
-    """(code, native name) for every language, English first, then the rest."""
-    order = ["en", "ru"] + [c for c in i18n.GAME_LANGS if c not in ("en", "ru")]
-    return [(c, i18n.GAME_LANGS[c]) for c in order]
+    """(code, native name) for the languages we build: English at the root, Ukrainian under
+    /uk/ (Ukrainian interface with Russian game text, as the game has no Ukrainian)."""
+    return [("en", i18n.UI_LANGS["en"]), ("uk", i18n.UI_LANGS["uk"])]
 
 
 def activate(code):
